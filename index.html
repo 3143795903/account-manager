@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>账号管理后台（本地版）</title>
+<style>
+  :root {
+    --background: #f4f5f9;
+    --foreground: #1f2430;
+    --card: #ffffff;
+    --card-foreground: #1f2430;
+    --muted: #f0f1f6;
+    --muted-foreground: #6b7280;
+    --secondary: #f8f9fc;
+    --border: #e3e5ec;
+    --status-danger: #dc2626;
+    --status-danger-surface: #fef2f2;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    --font-mono: ui-monospace, Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 28px 18px 60px; }
+
+  /* ---- Hero ---- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 26px 28px;
+    margin-bottom: 16px;
+    background: linear-gradient(125deg, #4338ca 0%, #6d28d9 52%, #a21caf 100%);
+    color: #fff;
+    box-shadow: 0 18px 40px -20px rgba(79, 46, 190, 0.7);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    right: -60px; top: -90px;
+    width: 240px; height: 240px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    right: 90px; bottom: -110px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .hero-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .hero-left { display: flex; align-items: center; gap: 16px; }
+  .hero-mark {
+    flex: none;
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+  .title { font-size: 21px; font-weight: 600; margin: 0; letter-spacing: 0.4px; }
+  .subtitle { font-size: 12.5px; opacity: 0.88; margin: 5px 0 0; }
+  .btn-new {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: #fff;
+    font-weight: 500;
+    padding: 9px 17px;
+    font-size: 13px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .btn-new:hover { background: rgba(255, 255, 255, 0.3); }
+
+  /* ---- Notice ---- */
+  .notice {
+    display: flex; align-items: flex-start; gap: 9px;
+    background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    border-radius: 11px; padding: 10px 14px; margin-bottom: 18px; font-size: 12px;
+  }
+  .notice b { font-weight: 600; }
+
+  /* ---- Buttons ---- */
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    border-radius: 9px;
+    padding: 7px 13px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+  }
+  .btn:hover { background: var(--muted); border-color: var(--muted-foreground); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff; border-color: transparent;
+    box-shadow: 0 5px 14px -5px rgba(109, 40, 217, 0.75);
+  }
+  .btn-primary:hover { background: linear-gradient(135deg, #4338ca, #6d28d9); border-color: transparent; }
+  .btn-danger { color: var(--status-danger); background: transparent; }
+  .btn-danger:hover { background: var(--status-danger-surface); border-color: var(--status-danger); }
+  .btn-sm { padding: 5px 11px; font-size: 11.5px; }
+
+  /* ---- Toolbar ---- */
+  .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .search { flex: 1; min-width: 220px; position: relative; }
+  .search::before {
+    content: ''; position: absolute; left: 13px; top: 50%;
+    width: 13px; height: 13px; margin-top: -8px;
+    border: 1.8px solid var(--muted-foreground); border-radius: 50%; opacity: 0.7;
+  }
+  .search::after {
+    content: ''; position: absolute; left: 24px; top: 50%;
+    width: 7px; height: 1.8px; margin-top: 4px;
+    background: var(--muted-foreground); transform: rotate(45deg); opacity: 0.7;
+  }
+  .search input {
+    width: 100%; padding: 9px 14px 9px 36px;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--card); color: var(--foreground);
+    font-family: inherit; font-size: 13px; outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .search input:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14); }
+  .stat-pill {
+    font-size: 12px; color: var(--muted-foreground); background: var(--card);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; white-space: nowrap;
+  }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---- Account card ---- */
+  #cards { counter-reset: acct; }
+  .card {
+    position: relative; counter-increment: acct;
+    background: var(--card); color: var(--card-foreground);
+    border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 20px 18px 62px; margin-bottom: 18px;
+    box-shadow: 0 4px 18px -10px rgba(0, 0, 0, 0.18);
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    animation: cardIn 0.32s ease both;
+  }
+  .card:hover { box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.3); border-color: rgba(124, 58, 237, 0.4); transform: translateY(-2px); }
+  .card::before {
+    content: counter(acct); position: absolute; left: 18px; top: 20px;
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, #4f46e5, #a21caf); color: #fff;
+    font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px -4px rgba(124, 58, 237, 0.8);
+  }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .acct-title { font-size: 16px; font-weight: 600; margin: 0 0 6px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .badge { font-size: 11px; font-weight: 500; padding: 2px 10px; border-radius: 999px; background: rgba(124, 58, 237, 0.12); color: #7c3aed; }
+  .acct-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--muted-foreground); }
+  .acct-meta b { color: var(--foreground); font-weight: 500; font-family: var(--font-mono); word-break: break-all; background: var(--muted); padding: 1px 7px; border-radius: 6px; }
+  .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 6px; flex-wrap: wrap; }
+  .list-head span { font-size: 12px; color: var(--muted-foreground); }
+
+  /* ---- Table ---- */
+  .tablewrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; min-width: 660px; }
+  th, td { text-align: left; padding: 10px 12px; font-size: 13px; vertical-align: top; word-break: break-word; }
+  th { font-weight: 600; color: var(--muted-foreground); background: var(--muted); font-size: 11px; letter-spacing: 0.3px; border-bottom: 1px solid var(--border); }
+  td { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.14s ease; }
+  tbody tr:hover td { background: var(--secondary); }
+  td a {
+    display: inline-block; max-width: 100%; color: #6d28d9;
+    background: rgba(124, 58, 237, 0.09); border-radius: 999px;
+    padding: 3px 11px; font-size: 12px; text-decoration: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+    transition: background 0.14s ease;
+  }
+  td a:hover { background: rgba(124, 58, 237, 0.2); text-decoration: none; }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .plat-tag { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 9px; border-radius: 999px; background: rgba(13, 148, 136, 0.12); color: #0f766e; margin-bottom: 4px; }
+
+  /* ---- Expand ---- */
+  .expand-btn {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    width: 100%; margin-top: 10px; padding: 8px; font-size: 12px; color: #6d28d9;
+    background: rgba(124, 58, 237, 0.07); border: 1px solid rgba(124, 58, 237, 0.25); border-radius: 10px;
+  }
+  .expand-btn:hover { background: rgba(124, 58, 237, 0.14); }
+  .expand-btn .caret { transition: transform 0.18s ease; display: inline-block; }
+  .expand-btn.open .caret { transform: rotate(180deg); }
+
+  /* ---- States ---- */
+  .empty, .err { padding: 44px 20px; text-align: center; color: var(--muted-foreground); }
+  .err { color: var(--status-danger); }
+  .empty { border: 1.5px dashed var(--border); border-radius: 14px; background: var(--card); }
+  td.empty { border: none; border-radius: 0; background: transparent; padding: 22px 10px !important; }
+
+  /* ---- Modal ---- */
+  .overlay {
+    position: fixed; inset: 0;
+    background: #140d2e;
+    background-image: radial-gradient(circle at 50% 40%, rgba(109, 40, 217, 0.28), transparent 62%);
+    display: none; z-index: 20;
+  }
+  .modal {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: min(500px, calc(100vw - 32px)); max-height: 88vh;
+    overflow: hidden; display: none; flex-direction: column;
+    background: #ffffff; color: #1f2937;
+    border: 1px solid rgba(124, 58, 237, 0.45); border-radius: 18px; padding: 0;
+    z-index: 21;
+    box-shadow: 0 0 0 6px rgba(124, 58, 237, 0.14), 0 45px 90px -22px rgba(0, 0, 0, 0.78);
+    animation: modalIn 0.22s ease both;
+  }
+  .modal.open { display: flex; }
+  @keyframes modalIn { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+  .modal h2 {
+    position: relative; font-size: 17px; font-weight: 600; margin: 0; padding: 24px 24px 22px;
+    color: #fff; background: linear-gradient(125deg, #1e1b4b 0%, #2e1065 55%, #3b0764 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5); letter-spacing: 0.4px;
+  }
+  .modal h2::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #a78bfa, #d946ef); }
+  .modal form { padding: 20px 24px 22px; overflow-y: auto; background: #ffffff; }
+  .field { margin-bottom: 15px; }
+  .field label { display: block; font-size: 12px; color: #374151; margin-bottom: 6px; font-weight: 600; }
+  .req { color: #dc2626; }
+  .field input, .field select {
+    width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 9px;
+    background: #f9fafb; color: #111827; font-family: inherit; font-size: 13px; outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .field input::placeholder { color: #9ca3af; }
+  .field input:focus, .field select:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16); background: #ffffff; }
+  .field input.invalid, .field select.invalid { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+  .field-error { display: none; color: #dc2626; font-size: 11.5px; margin-top: 5px; }
+  .field-error.show { display: block; }
+  .hint { font-size: 11px; color: #6b7280; margin-top: 5px; }
+  .link-row { display: flex; gap: 8px; }
+  .link-row .platform { flex: 0 0 116px; }
+  .link-row .url { flex: 1; min-width: 0; }
+  .actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+  .modal .actions .btn:not(.btn-primary) { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+  .modal .actions .btn:not(.btn-primary):hover { background: #e5e7eb; }
+
+  /* ---- Toast ---- */
+  .toast {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    background: #1f2937; color: #fff; border-radius: 999px; padding: 9px 20px; font-size: 12px;
+    display: none; z-index: 30; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.5);
+    animation: toastIn 0.2s ease both;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 16px 12px 40px; }
+    .hero { padding: 20px; border-radius: 14px; }
+    .title { font-size: 18px; }
+    .card { padding: 16px 14px 14px 52px; }
+    .card::before { left: 13px; top: 16px; width: 27px; height: 27px; }
+    .acct-meta { gap: 8px; }
+    th, td { padding: 8px 7px; }
+    .link-row { flex-direction: column; }
+    .link-row .platform { flex: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-top">
+      <div class="hero-left">
+        <div class="hero-mark">账</div>
+        <div>
+          <h1 class="title">账号管理后台</h1>
+          <p class="subtitle">每条数据含固定的电话与账号ID，其下名字 / 活动 / 链接可任意增删</p>
+        </div>
+      </div>
+      <button class="btn btn-new" id="addAcctBtn">+ 新建账号数据</button>
+    </div>
+  </div>
+
+  <div class="notice">
+    <span>💾</span>
+    <div>数据保存在<b>本机浏览器</b>（localStorage），刷新或重开浏览器都还在。换电脑、清缓存前请先「导出备份」。</div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search"><input id="search" type="search" placeholder="搜索名字 / 活动 / 平台 / 链接 / 电话 / 账号ID"></div>
+    <span class="stat-pill" id="count">共 0 条数据</span>
+    <div class="btn-group">
+      <button class="btn" id="exportExcel" type="button">导出 Excel</button>
+      <button class="btn" id="exportJson" type="button">导出备份</button>
+      <button class="btn" id="importJsonBtn" type="button">导入备份</button>
+      <input type="file" id="importJson" accept=".json,application/json" style="display:none">
+    </div>
+  </div>
+
+  <div id="cards"></div>
+  <div class="empty" id="empty" style="display:none">暂无账号数据，点右上角「新建账号数据」添加</div>
+  <div class="err" id="err" style="display:none"></div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="modal" id="acctModal" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
+  <h2 id="acctTitle">新建账号数据</h2>
+  <form id="acctForm" novalidate>
+    <div class="field">
+      <label for="a_phone">电话 <span class="req">*</span></label>
+      <input id="a_phone" name="phone" type="text" maxlength="20" placeholder="11 位手机号" autocomplete="off">
+      <div class="field-error" id="a_phoneErr"></div>
+    </div>
+    <div class="field">
+      <label for="a_id">账号ID <span class="req">*</span></label>
+      <input id="a_id" name="accountId" type="text" maxlength="40" placeholder="6–30 位纯数字" autocomplete="off">
+      <div class="field-error" id="a_idErr"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="acctCancel" type="button">取消</button>
+      <button class="btn btn-primary" id="acctSubmit" type="submit">保存</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemTitle">
+  <h2 id="itemTitle">添加名字 / 链接 / 活动</h2>
+  <form id="itemForm" novalidate>
+    <div class="field">
+      <label for="i_name">名字 <span class="req">*</span></label>
+      <input id="i_name" name="name" type="text" maxlength="100" placeholder="必填" autocomplete="off">
+      <div class="field-error" id="i_nameErr"></div>
+    </div>
+    <div class="field">
+      <label for="i_activity">活动</label>
+      <input id="i_activity" name="activity" type="text" maxlength="100" placeholder="选填">
+      <div class="field-error" id="i_activityErr"></div>
+    </div>
+    <div class="field">
+      <label for="i_link">链接 <span class="hint" style="display:inline;margin:0">（选平台 + 填一个链接）</span></label>
+      <div class="link-row">
+        <select class="platform" id="i_platform" aria-label="平台">
+          <option value="抖音">抖音</option>
+          <option value="快手">快手</option>
+          <option value="小红书">小红书</option>
+          <option value="B站">B站</option>
+          <option value="微博">微博</option>
+          <option value="其他">其他</option>
+        </select>
+        <input class="url" id="i_link" name="link" type="text" maxlength="500" placeholder="https://… 或粘贴分享口令" autocomplete="off">
+      </div>
+      <div class="field-error" id="i_linkErr"></div>
+      <div class="hint">一个条目只存一个链接；粘贴整段分享口令会自动提取其中的网址并识别平台</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="itemCancel" type="button">取消</button>
+      <button class="btn btn-primary" id="itemSubmit" type="submit">保存</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var STORE_KEY = 'account_admin_local_v1';
+  var PHONE_RE = new RegExp('^1[3-9]\\d{9}$');
+  var ACCTID_RE = new RegExp('^\\d{6,30}$');
+
+  // 首次打开时的初始数据（留空：公开仓库不内嵌任何真实数据）
+  var SEED = {
+    accounts: [],
+    items: []
+  };
+
+  var accounts = [];
+  var items = [];
+  var expanded = {};
+  var editingAcctId = null;
+  var editingItemId = null;
+  var currentAcctId = null;
+  var toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function rid(r) { return r && r.id ? r.id : ''; }
+  function newId() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  function loadAll() {
+    var raw = null;
+    try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}
+    if (raw) {
+      try {
+        var data = JSON.parse(raw);
+        accounts = Array.isArray(data.accounts) ? data.accounts : [];
+        items = Array.isArray(data.items) ? data.items : [];
+      } catch (e) {
+        accounts = JSON.parse(JSON.stringify(SEED.accounts));
+        items = JSON.parse(JSON.stringify(SEED.items));
+      }
+    } else {
+      accounts = JSON.parse(JSON.stringify(SEED.accounts));
+      items = JSON.parse(JSON.stringify(SEED.items));
+      persist();
+    }
+    render();
+  }
+  function persist() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ accounts: accounts, items: items })); }
+    catch (e) { showToast('本地存储写入失败，请检查浏览器设置'); }
+  }
+  function showToast(msg) {
+    $('toast').textContent = msg; $('toast').style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('toast').style.display = 'none'; }, 2400);
+  }
+  function extractLink(raw) {
+    if (!raw) return '';
+    var s = String(raw).trim();
+    var start = s.indexOf('http://');
+    if (start < 0) start = s.indexOf('https://');
+    if (start < 0) return s;
+    var end = s.length;
+    var stops = [' ', '\n', '\t', '，', ',', '。', '；', ';'];
+    for (var i = 0; i < stops.length; i++) {
+      var p = s.indexOf(stops[i], start);
+      if (p !== -1 && p < end) end = p;
+    }
+    return s.slice(start, end);
+  }
+  function isHttp(link) { return link.indexOf('http://') === 0 || link.indexOf('https://') === 0; }
+  function detectPlatform(raw) {
+    var s = String(raw || '').toLowerCase();
+    if (s.indexOf('douyin') !== -1 || s.indexOf('抖音') !== -1) return '抖音';
+    if (s.indexOf('xiaohongshu') !== -1 || s.indexOf('xhslink') !== -1 || s.indexOf('小红书') !== -1) return '小红书';
+    if (s.indexOf('kuaishou') !== -1 || s.indexOf('chenzhongfa') !== -1 || s.indexOf('快手') !== -1) return '快手';
+    if (s.indexOf('bilibili') !== -1 || s.indexOf('b23.tv') !== -1 || s.indexOf('b站') !== -1) return 'B站';
+    if (s.indexOf('weibo') !== -1 || s.indexOf('t.cn') !== -1 || s.indexOf('微博') !== -1) return '微博';
+    if (s.indexOf('http://') === 0 || s.indexOf('https://') === 0) return '其他';
+    return '';
+  }
+
+  function setError(inputId, errId, msg) {
+    var inp = $(inputId), el = $(errId);
+    if (msg) { inp.className = inp.className.replace(/\binvalid\b/g, '').trim() + ' invalid'; el.textContent = msg; el.className = 'field-error show'; }
+    else { inp.className = inp.className.replace(/\binvalid\b/g, '').trim(); el.textContent = ''; el.className = 'field-error'; }
+  }
+  function clearErrors() {
+    setError('a_phone', 'a_phoneErr', '');
+    setError('a_id', 'a_idErr', '');
+    setError('i_name', 'i_nameErr', '');
+    setError('i_activity', 'i_activityErr', '');
+    setError('i_link', 'i_linkErr', '');
+  }
+
+  function render() {
+    var kw = ($('search').value || '').trim().toLowerCase();
+    $('count').textContent = '共 ' + accounts.length + ' 条数据 / ' + items.length + ' 条条目';
+    $('cards').innerHTML = '';
+
+    if (!accounts.length) {
+      $('empty').style.display = 'block';
+      $('empty').textContent = '暂无账号数据，点右上角「新建账号数据」添加';
+      return;
+    }
+    $('empty').style.display = 'none';
+    var visible = 0;
+
+    accounts.forEach(function (acct) {
+      var aid = rid(acct);
+      var all = items.filter(function (it) { return (it['所属账号'] || '') === aid; });
+      var list = all.filter(function (it) {
+        if (!kw) return true;
+        var hay = [it['名字'], it['活动'], it['平台'], it['抖音链接'], acct['电话'], acct['账号ID']].join(' ').toLowerCase();
+        return hay.indexOf(kw) !== -1;
+      });
+      if (kw && !list.length) return;
+      visible++;
+
+      // 数组里新条目 unshift 在前，直接渲染即"最新置顶"；默认折叠到 3 条，搜索时全显
+      var isExpanded = !!expanded[aid];
+      var collapsed = !kw && !isExpanded && list.length > 3;
+      var shown = collapsed ? list.slice(0, 3) : list;
+
+      var card = document.createElement('div');
+      card.className = 'card';
+
+      var head = document.createElement('div');
+      head.className = 'card-head';
+      var left = document.createElement('div');
+      var title = document.createElement('div');
+      title.className = 'acct-title';
+      title.textContent = '电话 ' + (acct['电话'] || '—');
+      var badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = all.length + ' 条';
+      title.appendChild(badge);
+      left.appendChild(title);
+      var meta = document.createElement('div');
+      meta.className = 'acct-meta';
+      var m1 = document.createElement('div');
+      m1.appendChild(document.createTextNode('账号ID '));
+      var b1 = document.createElement('b');
+      b1.textContent = acct['账号ID'] || '—';
+      m1.appendChild(b1);
+      meta.appendChild(m1);
+      left.appendChild(meta);
+      head.appendChild(left);
+
+      var acts = document.createElement('div');
+      acts.className = 'card-actions';
+      var addBtn = document.createElement('button');
+      addBtn.className = 'btn btn-primary btn-sm'; addBtn.type = 'button'; addBtn.textContent = '+ 添加条目';
+      addBtn.addEventListener('click', function () { openItemModal(aid); });
+      var editBtn = document.createElement('button');
+      editBtn.className = 'btn btn-sm'; editBtn.type = 'button'; editBtn.textContent = '编辑';
+      editBtn.addEventListener('click', function () { openAcctModal(acct); });
+      var delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-danger btn-sm'; delBtn.type = 'button'; delBtn.textContent = '删除账号';
+      delBtn.addEventListener('click', function () { removeAccount(acct, all); });
+      acts.appendChild(addBtn); acts.appendChild(editBtn); acts.appendChild(delBtn);
+      head.appendChild(acts);
+      card.appendChild(head);
+
+      var listHead = document.createElement('div');
+      listHead.className = 'list-head';
+      var lh = document.createElement('span');
+      lh.textContent = '名字 / 活动 / 平台 / 链接' + (kw ? '（匹配 ' + list.length + ' 条）' : (collapsed ? '（显示最新 3 / ' + list.length + ' 条）' : ''));
+      listHead.appendChild(lh);
+      card.appendChild(listHead);
+
+      var wrap = document.createElement('div');
+      wrap.className = 'tablewrap';
+      var table = document.createElement('table');
+      var thead = document.createElement('thead');
+      var htr = document.createElement('tr');
+      ['名字', '活动', '平台', '链接', '操作'].forEach(function (t, i) {
+        var th = document.createElement('th');
+        th.style.width = [17, 14, 11, 40, 18][i] + '%';
+        th.textContent = t; htr.appendChild(th);
+      });
+      thead.appendChild(htr); table.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      if (!shown.length) {
+        var tr0 = document.createElement('tr');
+        var td0 = document.createElement('td');
+        td0.colSpan = 5; td0.className = 'empty'; td0.style.padding = '18px';
+        td0.textContent = kw ? '没有匹配的条目' : '暂无条目，点「+ 添加条目」新增';
+        tr0.appendChild(td0); tbody.appendChild(tr0);
+      }
+      shown.forEach(function (it) {
+        var tr = document.createElement('tr');
+        var tdName = document.createElement('td'); tdName.textContent = it['名字'] || '—'; tr.appendChild(tdName);
+        var tdAct = document.createElement('td'); tdAct.textContent = it['活动'] || '—'; tr.appendChild(tdAct);
+        var tdPlat = document.createElement('td');
+        var plat = it['平台'] || '';
+        if (plat) { var tag = document.createElement('span'); tag.className = 'plat-tag'; tag.textContent = plat; tdPlat.appendChild(tag); }
+        else { tdPlat.textContent = '—'; }
+        tr.appendChild(tdPlat);
+        var tdLink = document.createElement('td');
+        var link = it['抖音链接'] || '';
+        if (isHttp(link)) {
+          var a = document.createElement('a');
+          a.href = link; a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = link.length > 46 ? link.slice(0, 46) + '…' : link;
+          tdLink.appendChild(a);
+        } else { tdLink.textContent = link || '—'; }
+        tr.appendChild(tdLink);
+        var tdOp = document.createElement('td');
+        var opWrap = document.createElement('div');
+        opWrap.className = 'row-actions';
+        var editIt = document.createElement('button');
+        editIt.className = 'btn btn-sm'; editIt.type = 'button'; editIt.textContent = '编辑';
+        editIt.addEventListener('click', function () { openItemModal(aid, it); });
+        var del = document.createElement('button');
+        del.className = 'btn btn-danger btn-sm'; del.type = 'button'; del.textContent = '删除';
+        del.addEventListener('click', function () { removeItem(it); });
+        opWrap.appendChild(editIt); opWrap.appendChild(del);
+        tdOp.appendChild(opWrap); tr.appendChild(tdOp);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody); wrap.appendChild(table);
+      card.appendChild(wrap);
+
+      if (!kw && list.length > 3) {
+        var exp = document.createElement('button');
+        exp.className = 'btn expand-btn' + (isExpanded ? ' open' : '');
+        exp.type = 'button';
+        var caret = document.createElement('span');
+        caret.className = 'caret'; caret.textContent = '▾';
+        exp.appendChild(caret);
+        exp.appendChild(document.createTextNode(isExpanded ? '收起（只显示最新 3 条）' : '展开全部 ' + list.length + ' 条'));
+        exp.addEventListener('click', function () { expanded[aid] = !isExpanded; render(); });
+        card.appendChild(exp);
+      }
+      $('cards').appendChild(card);
+    });
+
+    if (kw && !visible) {
+      $('empty').style.display = 'block';
+      $('empty').textContent = '没有匹配的记录';
+    }
+  }
+
+  function removeItem(it) {
+    if (!rid(it)) return;
+    if (!window.confirm('确定删除「' + (it['名字'] || '这条条目') + '」吗？')) return;
+    items = items.filter(function (x) { return rid(x) !== rid(it); });
+    persist(); render(); showToast('已删除');
+  }
+  function removeAccount(acct, childItems) {
+    if (!rid(acct)) return;
+    var tip = '确定删除账号「' + (acct['电话'] || '') + '」吗？' +
+      (childItems.length ? '\n其下 ' + childItems.length + ' 条名字/链接/活动也会一并删除，不可恢复。' : '\n此操作不可恢复。');
+    if (!window.confirm(tip)) return;
+    var ids = {}; childItems.forEach(function (it) { ids[rid(it)] = true; });
+    items = items.filter(function (x) { return !ids[rid(x)]; });
+    accounts = accounts.filter(function (x) { return rid(x) !== rid(acct); });
+    persist(); render(); showToast('已删除账号及其条目');
+  }
+
+  function openModal(id) { clearErrors(); $('overlay').style.display = 'block'; $(id).classList.add('open'); }
+  function closeModals() {
+    $('overlay').style.display = 'none';
+    $('acctModal').classList.remove('open');
+    $('itemModal').classList.remove('open');
+    clearErrors();
+    editingAcctId = null; editingItemId = null; currentAcctId = null;
+  }
+  function openAcctModal(acct) {
+    editingAcctId = acct ? rid(acct) : null;
+    $('acctForm').reset();
+    $('a_phone').value = acct ? (acct['电话'] || '') : '';
+    $('a_id').value = acct ? (acct['账号ID'] || '') : '';
+    $('acctTitle').textContent = acct ? '编辑账号数据' : '新建账号数据';
+    openModal('acctModal');
+  }
+  function openItemModal(acctId, item) {
+    currentAcctId = acctId;
+    editingItemId = item ? rid(item) : null;
+    $('itemForm').reset();
+    if (item) {
+      $('i_name').value = item['名字'] || '';
+      $('i_activity').value = item['活动'] || '';
+      $('i_link').value = item['抖音链接'] || '';
+      var savedPlat = item['平台'] || '';
+      var guessed = detectPlatform($('i_link').value);
+      $('i_platform').value = savedPlat || guessed || '抖音';
+      $('itemTitle').textContent = '编辑条目';
+      $('itemSubmit').textContent = '保存修改';
+    } else {
+      $('i_platform').value = '抖音';
+      $('itemTitle').textContent = '添加名字 / 链接 / 活动';
+      $('itemSubmit').textContent = '保存';
+    }
+    openModal('itemModal');
+  }
+
+  ['i_name', 'i_activity', 'i_link'].forEach(function (id) {
+    $(id).addEventListener('input', function () {
+      setError(id, id + 'Err', '');
+      if (id === 'i_link') {
+        var detected = detectPlatform(this.value);
+        if (detected) $('i_platform').value = detected;
+      }
+    });
+  });
+  ['a_phone', 'a_id'].forEach(function (id) {
+    $(id).addEventListener('input', function () { setError(id, id + 'Err', ''); });
+  });
+
+  $('addAcctBtn').addEventListener('click', function () { openAcctModal(null); });
+  $('acctCancel').addEventListener('click', closeModals);
+  $('itemCancel').addEventListener('click', closeModals);
+  $('overlay').addEventListener('click', closeModals);
+  $('search').addEventListener('input', render);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModals(); });
+
+  $('acctForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var phone = $('a_phone').value.trim();
+    var accountId = $('a_id').value.trim();
+    var ePhone = !phone ? '电话不能为空' : (!PHONE_RE.test(phone) ? '电话格式不对：请填 11 位手机号（1 开头）' : '');
+    var eId = !accountId ? '账号ID不能为空' : (!ACCTID_RE.test(accountId) ? '账号ID格式不对：只能填 6–30 位纯数字' : '');
+    setError('a_phone', 'a_phoneErr', ePhone);
+    setError('a_id', 'a_idErr', eId);
+    if (ePhone || eId) return;
+    if (editingAcctId) {
+      var acct = accounts.filter(function (a) { return rid(a) === editingAcctId; })[0];
+      if (acct) { acct['电话'] = phone; acct['账号ID'] = accountId; }
+    } else {
+      accounts.unshift({ id: newId(), '电话': phone, '账号ID': accountId });
+    }
+    persist(); closeModals(); render();
+    showToast(editingAcctId ? '已保存' : '已新建账号');
+  });
+
+  $('itemForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!currentAcctId) { showToast('未指定所属账号'); return; }
+    var name = $('i_name').value.trim();
+    var activity = $('i_activity').value.trim();
+    var platform = $('i_platform').value || '抖音';
+    var link = extractLink($('i_link').value.trim());
+    var eName = !name ? '名字不能为空' : '';
+    var eLink = (link && !isHttp(link)) ? '链接格式不对：需以 http:// 或 https:// 开头' : '';
+    setError('i_name', 'i_nameErr', eName);
+    setError('i_link', 'i_linkErr', eLink);
+    if (eName || eLink) return;
+    var obj = { '名字': name, '活动': activity, '平台': platform, '抖音链接': link, '所属账号': currentAcctId };
+    if (editingItemId) {
+      var it = items.filter(function (x) { return rid(x) === editingItemId; })[0];
+      if (it) { it['名字'] = name; it['活动'] = activity; it['平台'] = platform; it['抖音链接'] = link; it['所属账号'] = currentAcctId; }
+    } else {
+      obj.id = newId();
+      items.unshift(obj);
+    }
+    var wasEdit = !!editingItemId;
+    persist(); closeModals(); render();
+    showToast(wasEdit ? '已保存修改' : '已添加');
+  });
+
+  // ---- 导出 Excel（SpreadsheetML，双工作表，长数字按文本）----
+  function xmlEsc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+  function cell(v, isText) {
+    var style = isText ? ' ss:StyleID="asText"' : '';
+    return '<Cell' + style + '><Data ss:Type="String">' + xmlEsc(v) + '</Data></Cell>';
+  }
+  function download(filename, content, mime) {
+    var blob = new Blob(['\ufeff' + content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  $('exportExcel').addEventListener('click', function () {
+    var d = new Date();
+    var stamp = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+    var x = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<?mso-application progid="Excel.Sheet"?>\n' +
+      '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
+      'xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+      'xmlns:x="urn:schemas-microsoft-com:office:excel" ' +
+      'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n' +
+      '<Styles><Style ss:ID="asText"><NumberFormat ss:Format="@"/></Style></Styles>\n';
+    x += '<Worksheet ss:Name="账号数据"><Table>\n';
+    x += '<Row>' + cell('电话') + cell('账号ID') + '</Row>\n';
+    accounts.forEach(function (a) { x += '<Row>' + cell(a['电话'], true) + cell(a['账号ID'], true) + '</Row>\n'; });
+    x += '</Table></Worksheet>\n';
+    x += '<Worksheet ss:Name="名字与链接"><Table>\n';
+    x += '<Row>' + cell('名字') + cell('活动') + cell('平台') + cell('抖音链接') + cell('所属账号电话') + '</Row>\n';
+    var phoneById = {}; accounts.forEach(function (a) { phoneById[rid(a)] = a['电话'] || ''; });
+    items.forEach(function (it) {
+      x += '<Row>' + cell(it['名字']) + cell(it['活动']) + cell(it['平台']) +
+        cell(it['抖音链接']) + cell(phoneById[it['所属账号']] || '', true) + '</Row>\n';
+    });
+    x += '</Table></Worksheet>\n</Workbook>';
+    download('账号管理数据_' + stamp + '.xls', x, 'application/vnd.ms-excel;charset=utf-8');
+    showToast('已导出 Excel');
+  });
+
+  // ---- 导出/导入 JSON 备份 ----
+  $('exportJson').addEventListener('click', function () {
+    var d = new Date();
+    var stamp = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+    download('账号数据备份_' + stamp + '.json', JSON.stringify({ accounts: accounts, items: items }, null, 2), 'application/json;charset=utf-8');
+    showToast('已导出备份');
+  });
+  $('importJsonBtn').addEventListener('click', function () { $('importJson').click(); });
+  $('importJson').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!Array.isArray(data.accounts) || !Array.isArray(data.items)) throw new Error('结构不对');
+        if (!window.confirm('导入会覆盖当前全部数据（' + accounts.length + ' 个账号 / ' + items.length + ' 条条目），确定继续吗？')) return;
+        accounts = data.accounts; items = data.items;
+        expanded = {};
+        persist(); render();
+        showToast('导入成功：' + accounts.length + ' 个账号 / ' + items.length + ' 条条目');
+      } catch (e) {
+        showToast('导入失败：文件格式不正确');
+      }
+    };
+    reader.readAsText(f, 'utf-8');
+    this.value = '';
+  });
+
+  loadAll();
+})();
+</script>
+</body>
+</html>
